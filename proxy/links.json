@@ -1,0 +1,32 @@
+[
+  {
+    "name": "YouTube",
+    "url": "https://www.youtube.com/",
+    "blocked": false
+  },
+  {
+    "name": "Twitch",
+    "url": "https://www.twitch.tv/",
+    "blocked": false
+  },
+  {
+    "name": "Spotify",
+    "url": "https://open.spotify.com/",
+    "blocked": false
+  },
+  {
+    "name": "Discord",
+    "url": "https://discord.com/app",
+    "blocked": false
+  },
+  {
+    "name": "ChatGPT",
+    "url": "https://chatgpt.com/",
+    "blocked": false
+  },
+  {
+    "name": "CrazyGames",
+    "url": "https://www.crazygames.com/",
+    "blocked": false
+  }
+]

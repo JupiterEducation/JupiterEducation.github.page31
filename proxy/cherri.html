@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>cherri</title>
+    <style>
+      html,
+      body,
+      iframe {
+        width: 100%;
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #0c0405;
+      }
+
+      iframe {
+        display: block;
+        border: 0;
+      }
+
+      .source-credit {
+        position: fixed;
+        right: 10px;
+        bottom: 10px;
+        z-index: 10;
+        padding: 5px 9px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 999px;
+        background: rgba(12, 4, 5, 0.82);
+        color: #fff;
+        font:
+          12px/1.4 system-ui,
+          sans-serif;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <iframe
+      id="cherri-frame"
+      src="cherri/index.html"
+      title="cherri proxy"
+      allow="fullscreen; autoplay; clipboard-read; clipboard-write; microphone; camera; display-capture; encrypted-media; picture-in-picture; gamepad; screen-wake-lock"
+    ></iframe>
+    <a
+      class="source-credit"
+      href="https://github.com/eubg/CHERRION.TOP"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Source: CHERRION.TOP
+    </a>
+  </body>
+</html>

@@ -1,0 +1,1266 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1b2025" />
+    <title>Jupiter Proxy</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #1b2025;
+        --surface: #242b30;
+        --surface-hover: #30393d;
+        --text: #e7ebe6;
+        --muted: #a7b2ae;
+        --quiet: #83918c;
+        --accent: #bccbab;
+        --line: #46524f;
+        font-family: Geist, system-ui, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        min-height: 100vh;
+        overflow-x: hidden;
+        background:
+          radial-gradient(ellipse at 50% 34%, #46544855, transparent 48%),
+          linear-gradient(145deg, #1a1e23, #20272b 54%, #171b20);
+        color: var(--text);
+      }
+      body::before {
+        position: fixed;
+        inset: -35%;
+        background: repeating-radial-gradient(
+          ellipse at 50% 45%,
+          transparent 0 24px,
+          #bccbab12 25px 26px,
+          transparent 27px 43px
+        );
+        content: "";
+        pointer-events: none;
+        transform: rotate(-12deg) scaleX(1.35);
+      }
+      button,
+      input {
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      .jupiter-home {
+        position: relative;
+        display: flex;
+        min-height: 100vh;
+        flex-direction: column;
+        align-items: center;
+        padding: 82px 24px 54px;
+      }
+      .top-nav {
+        position: absolute;
+        top: 72px;
+        right: clamp(24px, 6vw, 96px);
+        display: flex;
+        gap: 4px;
+        padding: 5px;
+        border: 1px solid #59605c80;
+        border-radius: 999px;
+        background: #171b20d9;
+        box-shadow: 0 10px 28px #00000030;
+        animation: nav-enter 650ms cubic-bezier(.2,.8,.2,1) both;
+      }
+      @keyframes nav-enter {
+        from {
+          opacity: 0;
+          transform: translateY(-12px) scale(.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .top-nav button {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        gap: 9px;
+        padding: 0 17px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 15px;
+        font-weight: 600;
+        transition:
+          background 180ms ease,
+          color 180ms ease;
+      }
+      .top-nav button:hover,
+      .top-nav button:focus-visible {
+        color: var(--text);
+      }
+      .top-nav button.is-active {
+        background: var(--accent);
+        color: #1b2025;
+        box-shadow: 0 5px 18px #bccbab24;
+        animation: tab-pop 260ms cubic-bezier(.2,.8,.2,1);
+      }
+      .top-nav button:not(.is-active):hover svg {
+        transform: translateY(-1px) rotate(-4deg);
+      }
+      .top-nav button svg {
+        transition: transform 180ms ease;
+      }
+      @keyframes tab-pop {
+        50% {
+          transform: scale(.94);
+        }
+      }
+      .top-nav svg,
+      .search-symbol {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.8;
+      }
+      .settings-toggle {
+        position: absolute;
+        top: 72px;
+        left: clamp(24px, 6vw, 96px);
+        z-index: 1;
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border: 1px solid #59605c80;
+        border-radius: 50%;
+        background: #171b20d9;
+        color: var(--muted);
+        box-shadow: 0 10px 28px #00000030;
+        transition:
+          border-color 180ms ease,
+          color 180ms ease,
+          transform 180ms ease;
+      }
+      .settings-toggle:hover,
+      .settings-toggle:focus-visible {
+        border-color: var(--accent);
+        color: var(--text);
+        transform: rotate(24deg);
+      }
+      .settings-toggle svg {
+        width: 21px;
+        height: 21px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 1.7;
+      }
+      .settings-overlay[hidden] {
+        display: none;
+      }
+      .settings-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        display: flex;
+        justify-content: flex-end;
+        background: #080b0dcc;
+        opacity: 0;
+        transition: opacity 260ms ease;
+      }
+      .settings-overlay.is-open {
+        opacity: 1;
+      }
+      .settings-panel {
+        width: min(420px, 100%);
+        height: 100%;
+        overflow-y: auto;
+        padding: 28px;
+        border-left: 1px solid var(--line);
+        background: #20262b;
+        box-shadow: -24px 0 70px #00000055;
+        color: var(--text);
+        transform: translateX(100%);
+        transition: transform 320ms cubic-bezier(.2,.8,.2,1);
+      }
+      .settings-overlay.is-open .settings-panel {
+        transform: translateX(0);
+      }
+      .settings-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+      .settings-heading h2 {
+        margin: 0;
+        font-size: 24px;
+      }
+      .settings-close {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--muted);
+        font-size: 23px;
+      }
+      .settings-close:hover,
+      .settings-close:focus-visible {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      .settings-group {
+        display: grid;
+        gap: 8px;
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+      }
+      .settings-group h3 {
+        margin: 0;
+        font-size: 15px;
+      }
+      .settings-group p {
+        margin: 0 0 4px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .settings-action {
+        justify-self: start;
+        min-height: 38px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .settings-action:hover,
+      .settings-action:focus-visible {
+        border-color: var(--accent);
+      }
+      .settings-feedback {
+        min-height: 20px;
+        margin: 12px 0 0;
+        color: var(--accent);
+        font-size: 13px;
+      }
+      .jupiter-brand {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 44px 0 37px;
+        text-align: center;
+        animation: brand-enter 820ms 120ms cubic-bezier(.2,.8,.2,1) both;
+      }
+      @keyframes brand-enter {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+          filter: blur(5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+          filter: blur(0);
+        }
+      }
+      .jupiter-mark {
+        position: relative;
+        display: grid;
+        width: 62px;
+        height: 62px;
+        margin-bottom: 15px;
+        place-items: center;
+        border: 1px solid #bccbab80;
+        border-radius: 50%;
+        background: #bccbab18;
+        color: var(--accent);
+        font-size: 30px;
+        font-weight: 500;
+      }
+      .jupiter-mark::after {
+        position: absolute;
+        inset: 14px -9px;
+        border: 1px solid var(--accent);
+        border-radius: 50%;
+        content: "";
+        opacity: 0.8;
+        transform: rotate(-28deg);
+        animation: orbit-drift 7s linear infinite;
+      }
+      @keyframes orbit-drift {
+        to {
+          transform: rotate(332deg);
+        }
+      }
+      .jupiter-brand h1 {
+        margin: 0;
+        font-size: clamp(48px, 8vw, 88px);
+        font-weight: 600;
+        letter-spacing: 0.13em;
+        line-height: 1;
+      }
+      .jupiter-brand h1 span {
+        color: var(--accent);
+      }
+      .jupiter-brand p {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+      }
+      .search-form {
+        display: flex;
+        width: min(100%, 920px);
+        min-height: 72px;
+        align-items: center;
+        gap: 16px;
+        padding: 0 22px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #171b20d9;
+        box-shadow: 0 15px 50px #00000030;
+        transition:
+          border-color 180ms ease,
+          box-shadow 180ms ease;
+        animation: search-enter 700ms 280ms cubic-bezier(.2,.8,.2,1) both;
+      }
+      @keyframes search-enter {
+        from {
+          opacity: 0;
+          transform: translateY(14px) scale(.985);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .search-form:focus-within {
+        border-color: var(--accent);
+        box-shadow:
+          0 0 0 3px #bccbab20,
+          0 15px 50px #00000030;
+      }
+      .search-form input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--text);
+        font-size: 18px;
+      }
+      .search-form input::placeholder {
+        color: var(--quiet);
+      }
+      .search-submit {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #1b2025;
+      }
+      .search-submit svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-width: 2;
+      }
+      .search-submit:hover,
+      .search-submit:focus-visible {
+        background: #d4e2c4;
+        transform: scale(1.05);
+      }
+      .search-submit:active {
+        transform: scale(0.94);
+      }
+      .search-feedback {
+        min-height: 24px;
+        margin: 8px 0 24px;
+        color: #ffd68a;
+        font-size: 13px;
+      }
+      .shortcuts {
+        width: min(100%, 1080px);
+      }
+      .shortcuts h2 {
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .shortcut-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(78px, 1fr));
+        gap: clamp(8px, 2vw, 24px);
+      }
+      .shortcut-grid .shortcut {
+        animation: shortcut-enter 520ms cubic-bezier(.2,.8,.2,1) both;
+      }
+      .shortcut-grid .shortcut:nth-child(1) { animation-delay: 360ms; }
+      .shortcut-grid .shortcut:nth-child(2) { animation-delay: 420ms; }
+      .shortcut-grid .shortcut:nth-child(3) { animation-delay: 480ms; }
+      .shortcut-grid .shortcut:nth-child(4) { animation-delay: 540ms; }
+      .shortcut-grid .shortcut:nth-child(5) { animation-delay: 600ms; }
+      .shortcut-grid .shortcut:nth-child(6) { animation-delay: 660ms; }
+      .shortcut-grid .shortcut:nth-child(7) { animation-delay: 720ms; }
+      @keyframes shortcut-enter {
+        from {
+          opacity: 0;
+          transform: translateY(18px) scale(.94);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .shortcut {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        transition:
+          color 160ms ease,
+          transform 160ms ease;
+      }
+      .shortcut:hover,
+      .shortcut:focus-visible {
+        color: var(--text);
+        transform: translateY(-3px);
+      }
+      .shortcut-icon {
+        display: grid;
+        width: clamp(64px, 8vw, 90px);
+        aspect-ratio: 1;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: #20262bd9;
+        box-shadow: 0 8px 22px #00000025;
+        color: var(--accent);
+        font-size: 27px;
+        font-weight: 650;
+      }
+      .shortcut-add .shortcut-icon {
+        border-style: dashed;
+        background: #171b2099;
+        font-size: 32px;
+        font-weight: 400;
+      }
+      .shortcut.is-opening .shortcut-icon {
+        animation: shortcut-pulse 700ms ease-in-out infinite alternate;
+      }
+      @keyframes shortcut-pulse {
+        to {
+          border-color: var(--accent);
+          box-shadow: 0 0 24px #bccbab55;
+          transform: scale(1.04);
+        }
+      }
+      .shortcut-dialog {
+        width: min(420px, calc(100vw - 36px));
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: #20262b;
+        color: var(--text);
+        box-shadow: 0 24px 80px #00000080;
+      }
+      .shortcut-dialog[open] {
+        animation: dialog-enter 220ms cubic-bezier(.2,.8,.2,1) both;
+      }
+      @keyframes dialog-enter {
+        from {
+          opacity: 0;
+          transform: translateY(12px) scale(.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .shortcut-dialog::backdrop {
+        background: #0d1013b8;
+        backdrop-filter: blur(8px);
+      }
+      .shortcut-dialog form {
+        display: grid;
+        gap: 14px;
+        padding: 24px;
+      }
+      .dialog-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      .dialog-heading h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .dialog-close {
+        width: 34px;
+        height: 34px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--muted);
+        font-size: 20px;
+        line-height: 1;
+      }
+      .shortcut-dialog label {
+        display: grid;
+        gap: 7px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 650;
+      }
+      .shortcut-dialog input {
+        width: 100%;
+        height: 48px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        outline: none;
+        background: #171b20;
+        padding: 0 13px;
+      }
+      .shortcut-dialog input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px #bccbab20;
+      }
+      .dialog-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .dialog-actions button {
+        min-height: 42px;
+        padding: 0 16px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+      }
+      .dialog-actions .primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #1b2025;
+        font-weight: 700;
+      }
+      .shortcut-remove {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: grid;
+        width: 24px;
+        height: 24px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: #171b20;
+        color: var(--muted);
+        opacity: 0;
+        transition:
+          opacity 160ms ease,
+          transform 160ms ease;
+      }
+      .shortcut.custom-shortcut {
+        position: relative;
+      }
+      .shortcut.custom-shortcut:hover .shortcut-remove,
+      .shortcut.custom-shortcut:focus-within .shortcut-remove {
+        opacity: 1;
+      }
+      .shortcut-remove:hover {
+        transform: scale(1.08);
+      }
+      .return-home {
+        position: fixed;
+        top: 72px;
+        left: 24px;
+        z-index: 3;
+        min-height: 42px;
+        padding: 0 16px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #171b20e8;
+        color: var(--text);
+        font-size: 14px;
+        transition:
+          border-color 180ms ease,
+          background 180ms ease,
+          transform 180ms ease;
+      }
+      .return-home:hover,
+      .return-home:focus-visible {
+        border-color: var(--accent);
+        background: #242b30;
+        transform: translateX(2px);
+      }
+      #proxy-engine {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: var(--bg);
+        opacity: 0;
+        transform: scale(.985);
+        transition:
+          opacity 420ms ease,
+          transform 520ms cubic-bezier(.2,.8,.2,1);
+      }
+      #proxy-engine.is-loaded {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .proxy-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        display: grid;
+        place-content: center;
+        gap: 14px;
+        background:
+          radial-gradient(circle at center, #bccbab10, transparent 32%),
+          #171b20;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: .18em;
+        text-align: center;
+        text-transform: uppercase;
+        animation: loading-enter 220ms ease both;
+      }
+      .proxy-loading::before {
+        width: 54px;
+        height: 54px;
+        margin: 0 auto;
+        border: 1px solid #59605c;
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        content: "";
+        animation: loading-spin 850ms linear infinite;
+      }
+      .proxy-loading::after {
+        width: 150px;
+        height: 2px;
+        margin: -4px auto 0;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        content: "";
+        transform-origin: center;
+        animation: loading-sweep 1.2s ease-in-out infinite;
+      }
+      @keyframes loading-enter {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes loading-spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes loading-sweep {
+        50% { transform: scaleX(.35); opacity: .45; }
+      }
+      @media (max-width: 720px) {
+        .jupiter-home {
+          padding: 76px 18px 36px;
+        }
+        .top-nav {
+          top: 68px;
+          right: 18px;
+        }
+        .settings-toggle {
+          top: 68px;
+          left: 18px;
+        }
+        .top-nav button {
+          gap: 6px;
+          padding: 0 12px;
+          font-size: 13px;
+        }
+        .jupiter-brand {
+          margin-top: 82px;
+        }
+        .shortcut-grid {
+          grid-template-columns: repeat(4, minmax(64px, 1fr));
+          row-gap: 22px;
+        }
+        .shortcut-icon {
+          width: min(18vw, 76px);
+          border-radius: 18px;
+        }
+        .return-home {
+          top: 68px;
+          left: 18px;
+        }
+      }
+      @media (max-width: 390px) {
+        .top-nav button {
+          padding: 0 9px;
+        }
+        .top-nav svg {
+          display: none;
+        }
+        .search-form {
+          min-height: 62px;
+          padding: 0 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="jupiter-home" id="jupiter-home">
+      <button
+        class="settings-toggle"
+        id="settings-toggle"
+        type="button"
+        aria-label="Open settings"
+        aria-controls="settings-overlay"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.5"></circle>
+          <path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m14.2-6.7-1.4 1.4m-10.6 10.6-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3"></path>
+          <circle cx="12" cy="12" r="8"></circle>
+        </svg>
+      </button>
+      <nav class="top-nav" aria-label="Quick destinations">
+        <button type="button" data-destination="https://www.crazygames.com/">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 8h10a4 4 0 0 1 3.8 2.8l1 3.4a2 2 0 0 1-3.1 2.2l-2.2-1.6h-5l-2.2 1.6a2 2 0 0 1-3.1-2.2l1-3.4A4 4 0 0 1 7 8Z"></path>
+            <path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"></path>
+          </svg>
+          Games
+        </button>
+        <button class="is-active" id="search-tab" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+            <path d="m16 16 4.5 4.5"></path>
+          </svg>
+          Search
+        </button>
+        <button type="button" data-destination="https://chatgpt.com/">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m12 2 1.6 6.4L20 10l-6.4 1.6L12 18l-1.6-6.4L4 10l6.4-1.6L12 2Z"></path>
+            <path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"></path>
+          </svg>
+          AI
+        </button>
+      </nav>
+        <header class="jupiter-brand">
+          <div class="jupiter-mark" aria-hidden="true">J</div>
+          <h1>JUPITER<span>.</span></h1>
+          <p>Proxy</p>
+        </header>
+        <form class="search-form" id="search-form">
+          <svg class="search-symbol" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.8"></circle>
+            <path d="m16 16 4.5 4.5"></path>
+          </svg>
+          <input
+            id="address-input"
+            type="search"
+            autocomplete="off"
+            list="search-history"
+            placeholder="Enter a URL or search"
+            aria-label="Enter a URL or search"
+            required
+          />
+          <datalist id="search-history"></datalist>
+          <button class="search-submit" type="submit" aria-label="Search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h13m-5-5 5 5-5 5"></path>
+            </svg>
+          </button>
+        </form>
+        <p class="search-feedback" id="search-feedback" aria-live="polite"></p>
+        <section class="shortcuts" aria-labelledby="shortcuts-heading">
+          <h2 id="shortcuts-heading">Shortcuts</h2>
+          <div class="shortcut-grid" id="shortcut-grid">
+            <button
+              class="shortcut"
+              type="button"
+              data-destination="https://www.youtube.com/"
+            >
+              <span class="shortcut-icon" aria-hidden="true">V</span>
+              <span>YouTube</span>
+            </button>
+            <button
+              class="shortcut"
+              type="button"
+              data-destination="https://www.twitch.tv/"
+            >
+              <span class="shortcut-icon" aria-hidden="true">T</span>
+              <span>Twitch</span>
+            </button>
+            <button
+              class="shortcut"
+              type="button"
+              data-destination="https://open.spotify.com/"
+            >
+              <span class="shortcut-icon" aria-hidden="true">M</span>
+              <span>Music</span>
+            </button>
+            <button
+              class="shortcut"
+              type="button"
+              data-destination="https://discord.com/app"
+            >
+              <span class="shortcut-icon" aria-hidden="true">C</span>
+              <span>Discord</span>
+            </button>
+            <button
+              class="shortcut"
+              type="button"
+              data-destination="https://chatgpt.com/"
+            >
+              <span class="shortcut-icon" aria-hidden="true">✦</span>
+              <span>AI</span>
+            </button>
+            <button
+              class="shortcut"
+              type="button"
+              data-destination="https://www.crazygames.com/"
+            >
+              <span class="shortcut-icon" aria-hidden="true">G</span>
+              <span>Games</span>
+            </button>
+            <button
+              class="shortcut shortcut-add"
+              id="add-shortcut"
+              type="button"
+            >
+              <span class="shortcut-icon" aria-hidden="true">+</span>
+              <span>Add</span>
+            </button>
+          </div>
+        </section>
+    </main>
+    <div class="settings-overlay" id="settings-overlay" hidden aria-hidden="true">
+      <aside
+        class="settings-panel"
+        id="settings-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settings-heading"
+        tabindex="-1"
+        inert
+      >
+        <div class="settings-heading">
+          <h2 id="settings-heading">Settings</h2>
+          <button
+            class="settings-close"
+            id="settings-close"
+            type="button"
+            aria-label="Close settings"
+          >
+            ×
+          </button>
+        </div>
+        <section class="settings-group" aria-labelledby="history-settings-heading">
+          <h3 id="history-settings-heading">Search history</h3>
+          <p>Clear the recent searches saved on this device.</p>
+          <button class="settings-action" id="clear-search-history" type="button">
+            Clear search history
+          </button>
+        </section>
+        <section class="settings-group" aria-labelledby="shortcut-settings-heading">
+          <h3 id="shortcut-settings-heading">Custom shortcuts</h3>
+          <p>Remove your custom shortcuts. The built-in shortcuts will stay.</p>
+          <button class="settings-action" id="clear-custom-shortcuts" type="button">
+            Clear custom shortcuts
+          </button>
+        </section>
+        <p class="settings-feedback" id="settings-feedback" aria-live="polite"></p>
+      </aside>
+    </div>
+    <dialog class="shortcut-dialog" id="shortcut-dialog">
+      <form id="shortcut-form">
+        <div class="dialog-heading">
+          <h2>Add shortcut</h2>
+          <button class="dialog-close" id="dialog-close" type="button" aria-label="Close">×</button>
+        </div>
+        <label>
+          Name
+          <input id="shortcut-name" type="text" maxlength="24" placeholder="My favorite site" />
+        </label>
+        <label>
+          URL or search
+          <input id="shortcut-url" type="text" autocomplete="off" placeholder="example.com" required />
+        </label>
+        <div class="dialog-actions">
+          <button id="dialog-cancel" type="button">Cancel</button>
+          <button class="primary" type="submit">Add shortcut</button>
+        </div>
+      </form>
+    </dialog>
+    <iframe id="proxy-engine" title="Jupiter Proxy browsing" hidden></iframe>
+    <div class="proxy-loading" id="proxy-loading" hidden>Connecting</div>
+    <button class="return-home" id="return-home" type="button" hidden>
+      Jupiter Home
+    </button>
+    <script>
+      const home = document.getElementById("jupiter-home");
+      const engine = document.getElementById("proxy-engine");
+      const addressInput = document.getElementById("address-input");
+      const feedback = document.getElementById("search-feedback");
+      const returnHome = document.getElementById("return-home");
+      const proxyLoading = document.getElementById("proxy-loading");
+      const shortcutGrid = document.getElementById("shortcut-grid");
+      const shortcutDialog = document.getElementById("shortcut-dialog");
+      const shortcutForm = document.getElementById("shortcut-form");
+      const shortcutName = document.getElementById("shortcut-name");
+      const shortcutUrl = document.getElementById("shortcut-url");
+      const searchHistory = document.getElementById("search-history");
+      const settingsToggle = document.getElementById("settings-toggle");
+      const settingsOverlay = document.getElementById("settings-overlay");
+      const settingsPanel = document.getElementById("settings-panel");
+      const settingsClose = document.getElementById("settings-close");
+      const settingsFeedback = document.getElementById("settings-feedback");
+      const HISTORY_KEY = "jupiter-search-history";
+      const SHORTCUTS_KEY = "jupiter-custom-shortcuts";
+      let settingsCloseTimer = 0;
+
+      function closeSettings(returnFocus = true, immediate = false) {
+        settingsOverlay.classList.remove("is-open");
+        settingsOverlay.setAttribute("aria-hidden", "true");
+        settingsPanel.inert = true;
+        settingsToggle.setAttribute("aria-expanded", "false");
+        if (settingsCloseTimer) window.clearTimeout(settingsCloseTimer);
+        if (immediate) {
+          settingsOverlay.hidden = true;
+        } else {
+          settingsCloseTimer = window.setTimeout(() => {
+            if (!settingsOverlay.classList.contains("is-open"))
+              settingsOverlay.hidden = true;
+          }, 320);
+        }
+        if (returnFocus && !home.hidden) settingsToggle.focus();
+      }
+
+      function openSettings() {
+        if (settingsCloseTimer) window.clearTimeout(settingsCloseTimer);
+        settingsOverlay.hidden = false;
+        settingsOverlay.setAttribute("aria-hidden", "false");
+        settingsPanel.inert = false;
+        settingsToggle.setAttribute("aria-expanded", "true");
+        window.requestAnimationFrame(() => {
+          settingsOverlay.classList.add("is-open");
+          settingsClose.focus();
+        });
+      }
+
+      function readStoredList(key) {
+        try {
+          const value = JSON.parse(localStorage.getItem(key));
+          return Array.isArray(value) ? value : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function writeStoredList(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // Storage can be unavailable in privacy-focused browsing contexts.
+        }
+      }
+
+      function rememberSearch(value) {
+        const query = value.trim();
+        if (!query) return;
+        const entries = readStoredList(HISTORY_KEY).filter(
+          (entry) => entry.toLowerCase() !== query.toLowerCase()
+        );
+        entries.unshift(query);
+        writeStoredList(HISTORY_KEY, entries.slice(0, 8));
+        renderSearchHistory();
+      }
+
+      function renderSearchHistory() {
+        searchHistory.replaceChildren();
+        readStoredList(HISTORY_KEY).forEach((entry) => {
+          const option = document.createElement("option");
+          option.value = entry;
+          searchHistory.append(option);
+        });
+      }
+
+      function resolveDestination(value) {
+        const query = value.trim();
+        if (!query) throw new Error("Enter a URL or search term.");
+        if (/^[a-z][a-z\d+.-]*:/i.test(query) && !/^https?:\/\//i.test(query))
+          throw new Error("Only HTTP and HTTPS addresses are supported.");
+        if (/^https?:\/\//i.test(query)) return new URL(query).href;
+        if (/^(?:[\w-]+\.)+[\w-]+(?::\d+)?(?:[/?#][^\s]*)?$/i.test(query))
+          return new URL(`https://${query}`).href;
+        const search = new URL("https://duckduckgo.com/");
+        search.searchParams.set("q", query);
+        return search.href;
+      }
+
+      function openDestination(destination, trigger) {
+        const target = resolveDestination(destination);
+        closeSettings(false, true);
+        feedback.textContent = "";
+        if (trigger) trigger.classList.add("is-opening");
+        returnHome.textContent = "Loading...";
+        proxyLoading.hidden = false;
+        engine.classList.remove("is-loaded");
+        home.hidden = true;
+        engine.hidden = false;
+        returnHome.hidden = false;
+        engine.src = `index.svg#${encodeURIComponent(target)}`;
+        document.title = `Jupiter Proxy | ${new URL(target).hostname}`;
+        window.setTimeout(() => {
+          if (trigger) trigger.classList.remove("is-opening");
+        }, 900);
+      }
+
+      document.getElementById("search-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        try {
+          resolveDestination(addressInput.value);
+          rememberSearch(addressInput.value);
+          openDestination(addressInput.value);
+        } catch (error) {
+          if (!(error instanceof Error)) throw error;
+          feedback.textContent = error.message;
+        }
+      });
+
+      document.getElementById("search-tab").addEventListener("click", () => {
+        document.querySelectorAll(".top-nav button").forEach((button) => {
+          button.classList.toggle("is-active", button.id === "search-tab");
+        });
+        addressInput.focus();
+      });
+      settingsToggle.addEventListener("click", openSettings);
+      settingsClose.addEventListener("click", () => closeSettings());
+      settingsOverlay.addEventListener("click", (event) => {
+        if (event.target === settingsOverlay) closeSettings();
+      });
+      settingsPanel.addEventListener("keydown", (event) => {
+        if (event.key !== "Tab") return;
+        const focusable = [...settingsPanel.querySelectorAll("button:not(:disabled)")];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first || !last) return;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+
+      document.querySelector(".top-nav").addEventListener("click", (event) => {
+        const destination = event.target.closest("[data-destination]");
+        if (!destination) return;
+        document.querySelectorAll(".top-nav button").forEach((button) => {
+          button.classList.remove("is-active");
+        });
+        destination.classList.add("is-active");
+        openDestination(destination.dataset.destination, destination);
+      });
+
+      shortcutGrid.addEventListener("click", (event) => {
+        const shortcut = event.target.closest("[data-destination]");
+        if (!shortcut) return;
+        openDestination(shortcut.dataset.destination, shortcut);
+      });
+
+      document.getElementById("add-shortcut").addEventListener("click", () => {
+        shortcutForm.reset();
+        shortcutDialog.showModal();
+        window.setTimeout(() => shortcutName.focus(), 0);
+      });
+
+      document.getElementById("dialog-close").addEventListener("click", () => {
+        shortcutDialog.close();
+      });
+      document.getElementById("dialog-cancel").addEventListener("click", () => {
+        shortcutDialog.close();
+      });
+      shortcutDialog.addEventListener("click", (event) => {
+        if (event.target === shortcutDialog) shortcutDialog.close();
+      });
+
+      shortcutForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        try {
+          const destination = resolveDestination(shortcutUrl.value);
+          const url = new URL(destination);
+          const fallbackName = url.hostname.replace(/^www\./, "") || "Search";
+          const name = shortcutName.value.trim() || fallbackName;
+          const shortcuts = readStoredList(SHORTCUTS_KEY);
+          shortcuts.unshift({ name, destination });
+          writeStoredList(SHORTCUTS_KEY, shortcuts.slice(0, 8));
+          renderCustomShortcuts();
+          shortcutDialog.close();
+        } catch (error) {
+          if (!(error instanceof Error)) throw error;
+          shortcutUrl.setCustomValidity(error.message);
+          shortcutUrl.reportValidity();
+        }
+      });
+      shortcutUrl.addEventListener("input", () => shortcutUrl.setCustomValidity(""));
+
+      function renderCustomShortcuts() {
+        document.querySelectorAll(".custom-shortcut").forEach((item) => item.remove());
+        const addButton = document.getElementById("add-shortcut");
+        readStoredList(SHORTCUTS_KEY).forEach((shortcut) => {
+          const item = document.createElement("button");
+          const icon = document.createElement("span");
+          const label = document.createElement("span");
+          item.className = "shortcut custom-shortcut";
+          item.type = "button";
+          item.dataset.destination = shortcut.destination;
+          item.title = "Right-click to remove";
+          icon.className = "shortcut-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = shortcut.name.charAt(0).toUpperCase();
+          label.textContent = shortcut.name;
+          item.append(icon, label);
+          item.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+            if (!window.confirm(`Remove "${shortcut.name}" from shortcuts?`)) return;
+            const remaining = readStoredList(SHORTCUTS_KEY).filter(
+              (entry) => entry.destination !== shortcut.destination || entry.name !== shortcut.name
+            );
+            writeStoredList(SHORTCUTS_KEY, remaining);
+            renderCustomShortcuts();
+          });
+          shortcutGrid.insertBefore(item, addButton);
+        });
+      }
+
+      document.getElementById("clear-search-history").addEventListener("click", () => {
+        if (!window.confirm("Clear the saved search history on this device?")) return;
+        try {
+          localStorage.removeItem(HISTORY_KEY);
+          renderSearchHistory();
+          settingsFeedback.textContent = "Search history cleared.";
+        } catch (error) {
+          if (!(error instanceof Error)) throw error;
+          settingsFeedback.textContent = `Search history could not be cleared: ${error.message}`;
+        }
+      });
+      document.getElementById("clear-custom-shortcuts").addEventListener("click", () => {
+        if (!window.confirm("Remove all custom shortcuts from this device?")) return;
+        try {
+          localStorage.removeItem(SHORTCUTS_KEY);
+          renderCustomShortcuts();
+          settingsFeedback.textContent = "Custom shortcuts cleared.";
+        } catch (error) {
+          if (!(error instanceof Error)) throw error;
+          settingsFeedback.textContent = `Custom shortcuts could not be cleared: ${error.message}`;
+        }
+      });
+
+      engine.addEventListener("load", () => {
+        if (engine.hidden) return;
+        returnHome.textContent = "Jupiter Home";
+        engine.classList.add("is-loaded");
+        window.setTimeout(() => {
+          proxyLoading.hidden = true;
+        }, 260);
+      });
+
+      returnHome.addEventListener("click", () => {
+        engine.removeAttribute("src");
+        engine.hidden = true;
+        engine.classList.remove("is-loaded");
+        proxyLoading.hidden = true;
+        returnHome.hidden = true;
+        returnHome.textContent = "Jupiter Home";
+        home.hidden = false;
+        document.title = "Jupiter Proxy";
+        addressInput.focus();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !settingsOverlay.hidden) {
+          closeSettings();
+          return;
+        }
+        if (
+          event.key === "/" &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.altKey &&
+          settingsOverlay.hidden &&
+          !shortcutDialog.open
+        ) {
+          event.preventDefault();
+          if (home.hidden) returnHome.click();
+          addressInput.focus();
+        }
+        if (event.key === "Escape" && shortcutDialog.open) {
+          shortcutDialog.close();
+        } else if (event.key === "Escape" && !engine.hidden) {
+          returnHome.click();
+        }
+      });
+
+      addressInput.addEventListener("input", () => {
+        feedback.textContent = "";
+      });
+
+      renderSearchHistory();
+      renderCustomShortcuts();
+    </script>
+  </body>
+</html>
